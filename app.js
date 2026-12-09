@@ -9,7 +9,35 @@ function initMap(){
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
   markersLayer=L.layerGroup().addTo(map);
 }
-async function loadBundled(){const r=await fetch('data.json');if(!r.ok)throw new Error('Could not load data.json. Open this page through a local web server, not by double-clicking the HTML file.');DATA=await r.json();renderAll();}
+let loading=false;
+async function fetchWorkbook(path){
+  const r=await fetch(path+'?v='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('Could not load '+path+' (HTTP '+r.status+'). Check the filename and folder.');
+  return new File([await r.arrayBuffer()],path.split('/').pop());
+}
+async function loadBundled(){
+  if(loading)return;
+  loading=true; $('resetData').disabled=true; $('equipmentFile').disabled=true;
+  try{
+    const [locations,equipment]=await Promise.all([fetchWorkbook('data/Locations.xlsx'),fetchWorkbook('data/Testing_Lists.xlsx')]);
+    const wb=XLSX.read(await locations.arrayBuffer(),{type:'array'});
+    const sheet=wb.Sheets.Sheet2||wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+    const fields=['Facility Code','Facility Name','Address 1','Address 2','City','State','ZIP'];
+    const headers=Object.keys(rows[0]||{});
+    const cols=Object.fromEntries(fields.map(h=>[h,findColumn(headers,h)]));
+    if(fields.some(h=>!cols[h]))throw new Error('Missing facility address columns: '+fields.filter(h=>!cols[h]).join(', '));
+    const sites=rows.map((r,i)=>{
+      const get=h=>cellText(r[cols[h]]);
+      const code=get('Facility Code');
+      const site={id:'site-'+(i+1),facilityCode:code,matchCode:code.split(' - ').pop().trim().toUpperCase(),facilityName:get('Facility Name'),address1:get('Address 1'),address2:get('Address 2'),city:get('City'),state:get('State'),zip:get('ZIP'),equipment:[],equipmentCount:0};
+      site.fullAddress=[site.address1,site.address2,site.city,site.state,site.zip].filter(Boolean).join(', ');
+      return site;
+    });
+    await importEquipmentWorkbook(equipment,false,{sites});
+    $('dataLoadedAt').textContent='Shared workbooks loaded: '+new Date().toLocaleString();
+  }finally{loading=false; $('resetData').disabled=false; $('equipmentFile').disabled=false;}
+}
 function buildFilters(){
   const states=[...new Set(DATA.sites.map(s=>s.state).filter(Boolean))].sort();
   $('stateFilter').innerHTML='<option value="">All states</option>'+states.map(s=>`<option>${escapeHtml(s)}</option>`).join('');
@@ -17,6 +45,7 @@ function buildFilters(){
   $('modalityFilter').innerHTML='<option value="">All modalities</option>'+mods.map(m=>`<option>${escapeHtml(m)}</option>`).join('');
 }
 function filteredSites(){
+  if(!DATA)return [];
   const q=$('search').value.trim().toLowerCase(), state=$('stateFilter').value, due=$('dueOnly').checked, mod=$('modalityFilter').value;
   return DATA.sites.filter(s=>{
     const equipment=s.equipment||[];
@@ -87,8 +116,8 @@ async function geocodeSite(s){
     const r=await fetch(url,{headers:{'Accept':'application/json'}});
     if(!r.ok)throw new Error('Geocoding request failed');
     const rows=await r.json();const pos=rows.length?[Number(rows[0].lat),Number(rows[0].lon)]:null;
-    geocodeCache.set(cacheKey,pos);saveGeocodeCache();if(pos)addMarker(s,pos);return pos;
-  }catch(e){console.warn('Could not locate',s.facilityCode,e);geocodeCache.set(cacheKey,null);saveGeocodeCache();return null;}
+    geocodeCache.set(cacheKey,pos);saveGeocodeCache();if(pos&&DATA?.sites.includes(s))addMarker(s,pos);return pos;
+  }catch(e){console.warn('Could not locate',s.facilityCode,e);return null;}
 }
 function addMarker(s,pos){
   if(markerById.has(s.id))return;
@@ -146,27 +175,27 @@ function findColumn(headers,name){
   const wanted=normalizeHeader(name);
   return headers.find(h=>normalizeHeader(h)===wanted);
 }
-async function importEquipmentWorkbook(file){
+async function importEquipmentWorkbook(file,manual=true,target=DATA){
+  if(!target)throw new Error("Load the facility reference first.");
   if(typeof XLSX==='undefined')throw new Error('The Excel reader did not load. Check your internet connection and refresh the page.');
   const bytes=await file.arrayBuffer();
   const workbook=XLSX.read(bytes,{type:'array',cellDates:true});
   const sheetName=workbook.SheetNames.includes('Not Completed')?'Not Completed':workbook.SheetNames[0];
   if(!sheetName)throw new Error('The workbook does not contain a worksheet.');
   const rows=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{defval:'',raw:false});
-  if(!rows.length)throw new Error(`The worksheet “${sheetName}” is empty.`);
-  const headers=Object.keys(rows[0]);
+  const headers=(XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:false})[0]||[]).map(String);
   const required=['FACILITY','UNIT','DEPARTMENT','MODALITY','TYPE','FREQUENCY','Month_Due'];
   const missing=required.filter(h=>!findColumn(headers,h));
   if(missing.length)throw new Error('Missing required column(s): '+missing.join(', '));
   const col=Object.fromEntries(required.map(h=>[h,findColumn(headers,h)]));
   const lookup=new Map();
-  for(const site of DATA.sites){
+  for(const site of target.sites){
     const key=String(site.matchCode||'').trim().toUpperCase();
     if(!lookup.has(key))lookup.set(key,[]);
     lookup.get(key).push(site);
   }
   const unmatched=[];let imported=0;
-  for(const site of DATA.sites){site.equipment=[];site.equipmentCount=0;}
+  for(const site of target.sites){site.equipment=[];site.equipmentCount=0;}
   for(const row of rows){
     const facility=cellText(row[col.FACILITY]).toUpperCase();
     const rec={
@@ -185,16 +214,18 @@ async function importEquipmentWorkbook(file){
   }
   // Invalidate any previous background geocoding loop so the new import can refresh the map cleanly.
   plotGeneration++;autoPlotRunning=false;
-  for(const site of DATA.sites){const marker=markerById.get(site.id);if(marker)marker.setStyle({color:site.equipmentCount?'#b42318':'#315b89',fillColor:site.equipmentCount?'#ef4444':'#5b9bd5'});}
-  DATA.generatedFrom=['Bundled facility address reference',file.name];
-  DATA.equipmentRecordCount=rows.length;
-  DATA.matchedEquipmentRecords=imported;
-  DATA.unmatchedEquipmentRecords=unmatched.length;
-  DATA.unmatchedEquipment=unmatched;
+  markersLayer.clearLayers(); markerById.clear(); selectedId=null; $('detailPanel').classList.add('hidden');
+  target.generatedFrom=['Bundled facility address reference',file.name];
+  target.equipmentRecordCount=rows.length;
+  target.matchedEquipmentRecords=imported;
+  target.unmatchedEquipmentRecords=unmatched.length;
+  target.unmatchedEquipment=unmatched;
+  DATA=target;
   renderAll();
   const status=$('mapStatus');
-  if(status)status.textContent=`Imported ${rows.length} equipment records: ${imported} matched to ${new Set(DATA.sites.filter(s=>s.equipmentCount).map(s=>s.id)).size} facilities; ${unmatched.length} unmatched.`;
-  alert(`Equipment list updated.\n\n${rows.length} records read\n${imported} matched\n${unmatched.length} unmatched\n\nFacility addresses were retained from the bundled address reference.`);
+  if(status)status.textContent=`Imported ${rows.length} equipment records: ${imported} matched to ${new Set(target.sites.filter(s=>s.equipmentCount).map(s=>s.id)).size} facilities; ${unmatched.length} unmatched.`;
+  if(manual) $('dataLoadedAt').textContent='Local override loaded: '+new Date().toLocaleString();
+  if(manual) alert(`Equipment list updated.\n\n${rows.length} records read\n${imported} matched\n${unmatched.length} unmatched\n\nFacility addresses were retained from the bundled address reference.`);
 }
 $('equipmentFile').addEventListener('change',async ev=>{
   const file=ev.target.files[0];if(!file)return;
@@ -203,4 +234,6 @@ $('equipmentFile').addEventListener('change',async ev=>{
   finally{ev.target.value='';}
 });
 $('resetData').onclick=()=>loadBundled().catch(e=>alert(e.message));
-loadGeocodeCache();initMap();loadBundled().catch(e=>alert(e.message));
+$('resetData').textContent='Refresh shared data';
+const loadedLabel=document.createElement('span');loadedLabel.id='dataLoadedAt';loadedLabel.style.fontSize='12px';$('resetData').after(loadedLabel);
+loadGeocodeCache();initMap();loadBundled().catch(e=>{ $('mapStatus').textContent=e.message; alert(e.message); });
