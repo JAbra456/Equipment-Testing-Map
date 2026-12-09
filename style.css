@@ -1,0 +1,24 @@
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1f2937;background:#f3f5f8}
+.topbar{height:auto;min-height:82px;padding:14px 22px;background:#172b4d;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px}
+h1{font-size:21px;margin:0 0 5px}.topbar p{margin:0;color:#cbd5e1;font-size:13px}
+.header-actions{display:flex;gap:9px;align-items:center}.upload-btn,button{border:0;border-radius:7px;padding:10px 13px;font-weight:600;cursor:pointer;font-size:13px}
+.upload-btn{background:#fff;color:#172b4d}.secondary{background:#344968;color:#fff}
+.layout{display:grid;grid-template-columns:370px 1fr;height:calc(100vh - 82px);min-height:580px}
+.sidebar{background:#fff;border-right:1px solid #dce2ea;display:flex;flex-direction:column;min-height:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:15px 14px;border-bottom:1px solid #e6eaf0}
+.stat{background:#f4f7fb;border-radius:8px;padding:10px 8px;text-align:center}.stat strong{display:block;font-size:21px;color:#17365f}.stat span{font-size:10px;color:#64748b}
+.filters{padding:13px 15px;border-bottom:1px solid #e6eaf0;display:grid;gap:7px}.filters label{font-size:12px;font-weight:700;color:#475569}
+input[type=search],select{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:13px}
+.check{display:flex;align-items:center;gap:8px;font-weight:500!important;margin:3px 0}.hint{font-size:11px;color:#64748b;margin:2px 0 0;line-height:1.4}
+.list-heading{padding:12px 15px 8px;display:flex;justify-content:space-between;font-size:13px}.list-heading span{color:#64748b;font-size:11px}
+.facility-list{overflow:auto;min-height:100px;flex:1}.facility-row{width:100%;text-align:left;background:#fff;border-radius:0;border-top:1px solid #edf0f4;padding:11px 15px;display:flex;gap:10px;align-items:flex-start;color:#1f2937}
+.facility-row:hover,.facility-row.active{background:#eff6ff}.dot{width:10px;height:10px;border-radius:50%;background:#94a3b8;flex:none;margin-top:4px}.dot.due{background:#dc4444}.facility-row strong{display:block;font-size:12px;margin-bottom:3px}.facility-row small{display:block;color:#64748b;font-size:11px;line-height:1.4}.count{margin-left:auto;background:#fee2e2;color:#991b1b;border-radius:12px;padding:3px 7px;font-size:10px;white-space:nowrap}
+.unmatched-panel{padding:10px 15px;border-top:1px solid #e6eaf0;font-size:11px;color:#8a341f;background:#fff8f3}.unmatched-panel button{padding:0;background:none;color:#9a3412;text-decoration:underline}
+.map-area{position:relative;min-width:0}#map{height:100%;width:100%;background:#e8edf2}.map-note{position:absolute;z-index:500;bottom:12px;left:12px;background:#fff;padding:7px 10px;border-radius:6px;box-shadow:0 1px 5px #0002;font-size:11px;color:#475569;max-width:calc(100% - 24px)}
+.detail-panel{position:fixed;z-index:1000;right:18px;top:100px;width:min(420px,calc(100vw - 36px));max-height:calc(100vh - 125px);overflow:auto;background:#fff;border-radius:12px;box-shadow:0 8px 35px #0f172a35;padding:20px}
+.hidden{display:none}.close{position:absolute;right:12px;top:9px;background:#eef2f7;color:#334155;font-size:20px;padding:3px 9px}.detail-panel h2{font-size:19px;margin:0 30px 5px 0}.sub{font-size:12px;color:#64748b;line-height:1.5;margin:0 0 13px}
+.detail-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.meta{background:#f5f7fa;padding:9px;border-radius:7px}.meta span{display:block;color:#64748b;font-size:10px}.meta strong{font-size:12px}
+.equipment-title{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e5eaf0;padding-top:13px;margin-top:12px;font-size:13px}
+.equipment-card{border:1px solid #e1e7ef;border-radius:8px;padding:10px;margin-top:8px}.equipment-card strong{font-size:12px;display:block}.equipment-card p{font-size:11px;color:#64748b;margin:5px 0;line-height:1.45}.tags{display:flex;flex-wrap:wrap;gap:5px}.tag{font-size:10px;padding:4px 7px;border-radius:12px;background:#eef2f7;color:#475569}
+.empty{padding:22px 15px;color:#64748b;font-size:12px;line-height:1.5}.leaflet-popup-content{font-size:12px;line-height:1.5}
+@media(max-width:800px){.layout{grid-template-columns:1fr;grid-template-rows:48vh 52vh;height:auto}.sidebar{order:2;border-right:0}.map-area{order:1;min-height:350px}.topbar{align-items:flex-start;flex-direction:column}.header-actions{width:100%}.detail-panel{top:90px;right:10px}.facility-list{max-height:45vh}}

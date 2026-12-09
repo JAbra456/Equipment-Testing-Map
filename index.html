@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Equipment Testing Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><h1>Equipment Testing Map</h1><p>Facility directory and equipment requiring testing</p></div>
+    <div class="header-actions">
+      <label class="upload-btn" for="equipmentFile">Load updated equipment Excel</label>
+      <input id="equipmentFile" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
+      <button id="resetData" class="secondary">Reload bundled data</button>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="stats">
+        <div class="stat"><strong id="siteTotal">—</strong><span>Facilities</span></div>
+        <div class="stat"><strong id="siteWithEquipment">—</strong><span>With equipment</span></div>
+        <div class="stat"><strong id="equipmentTotal">—</strong><span>Equipment records</span></div>
+      </section>
+      <section class="filters">
+        <label for="search">Search facilities or equipment</label>
+        <input id="search" type="search" placeholder="Name, code, city, unit, modality…">
+        <label for="stateFilter">State</label>
+        <select id="stateFilter"><option value="">All states</option></select>
+        <label class="check"><input type="checkbox" id="dueOnly"> Only facilities with equipment to test</label>
+        <label for="modalityFilter">Equipment modality</label>
+        <select id="modalityFilter"><option value="">All modalities</option></select>
+        <p class="hint">Select a facility in the list or on the map to see its equipment.</p>
+      </section>
+      <section class="list-heading"><strong>Facilities</strong><span id="resultCount"></span></section>
+      <div id="facilityList" class="facility-list" aria-live="polite"></div>
+      <section id="unmatchedPanel" class="unmatched-panel"></section>
+    </aside>
+    <section class="map-area">
+      <div id="map"></div>
+      <div class="map-note" id="mapStatus">Loading testing locations…</div>
+    </section>
+  </main>
+  <div id="detailPanel" class="detail-panel hidden" role="dialog" aria-modal="false" aria-label="Facility details">
+    <button id="closeDetails" class="close" aria-label="Close details">×</button>
+    <div id="detailContent"></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
